@@ -17,7 +17,8 @@ STEAM = "https://store.steampowered.com/app/4850830"
 STUDIO = "https://mantssk.github.io/nesteddreams-studio/"
 
 # web: (key, name, text, link, link label). One slide each. Pictures: assets/img/KEY.webp (1600x1000) and KEY-m.webp
-# (the same thing on a phone, 600x1299); a project without a phone picture goes to NO_PHONE.
+# (the same thing on a phone, 600x1299). A project without a phone picture goes to NO_PHONE and needs a second
+# screen, KEY-2.webp (1000x625): phones show both screens under each other.
 # games: the same, plus captions, one per picture: assets/img/KEY-0.webp, KEY-1.webp... (1600x900)
 NO_PHONE = {"cut"}
 # Pictures piled up in the first screen, bottom to top. Each one leads to its project.
@@ -29,12 +30,12 @@ T = {
         h1="Kuriu svetaines ir žaidimus.",
         lead="Esu Mantas Skara, programuotojas iš Lietuvos. Kuriu svetaines, programas ir žaidimus, taip pat sutvarkau tai, kas jau padaryta, bet veikia prastai.",
         cta="Parašyti man", see="Pažiūrėti darbus",
-        work="Svetainės ir programos",
-        web=[("aid", "AIDemija", "Mokymosi svetainė, kurioje žmonės išmoksta naudotis „ChatGPT“, „Claude“ ir „Python“. Joje yra pamokos, paskyros ir mokėjimai. Ruošiu paleidimui.", "", ""),
+        work="Mano darbai",
+        web=[("aid", "AIDemija", "Mokymosi svetainė, kurioje žmonės išmoksta naudotis „ChatGPT“, „Claude“ ir „Python“. Joje yra pamokos, paskyros ir mokėjimai.", "", ""),
              ("len", "Kalėdų lenktynės", "Viktorina visai šeimai. Kiekvienas žaidžia savo telefonu, o atsakyti galima ir balsu.", "", ""),
              ("nd", "Nested Dreams", "Mano žaidimų studijos svetainė.", STUDIO, "Atidaryti svetainę"),
              ("cut", "TinyCutOpus", "Vaizdo įrašų redaktorius kompiuteriui, kuris pats sukuria subtitrus.", "", ""),
-             ("rec", "Receptura", "Įmetate receptą, susidėliojate savaitės meniu, o pirkinių sąrašas susidaro pats.", "", "")],
+             ("num", "Numora", "Numerologijos svetainė savęs pažinimui. Pasirenkate klausimą, įvedate gimimo datą ir iškart matote savo metų skaičių bei mėnesių kalendorių.", "", "")],
         play="Žaidimai",
         games=[("rush", "Dodgeball Rush", "Kvadrato žaidimas su „Unity“, kurį vienu ekranu gali žaisti iki keturių draugų. „Steam“ pasirodys 2027 m. vasario 2 d.", STEAM, "Žiūrėti „Steam“", ["Rungtynės salėje su Lietuvos vėliava", "Kamuolys lekia paplūdimio aikštelėje", "Žaidėjai mėto kamuolius mokyklos kieme", "Žaidėjas pagauna kamuolį", "Keturi žaidėjai viename ekrane", "Metimas oranžerijoje"]),
                ("crowd", "Stadium Crowd", "„Unity“ įrankis, kuris pripildo tribūnas gyvų žiūrovų. Ruošiu „Asset Store“ parduotuvei.", "", "", ["Tribūnos po įvarčio", "Pilnas stadionas per rungtynes", "Dviejų komandų sirgaliai", "Telefonų švieselės tamsoje", "Piešinys iš kortelių"])],
@@ -53,12 +54,12 @@ T = {
         h1="I make websites and games.",
         lead="I’m Mantas Skara, a programmer in Lithuania. I build websites, apps and games, and I fix ones that aren’t working well.",
         cta="Write to me", see="See my work",
-        work="Websites and apps",
-        web=[("aid", "AIDemija", "A learning site where people in Lithuania learn to use ChatGPT, Claude and Python. It has lessons, accounts and payments. Getting it ready to launch.", "", ""),
+        work="My work",
+        web=[("aid", "AIDemija", "A learning site where people in Lithuania learn to use ChatGPT, Claude and Python. It has lessons, accounts and payments.", "", ""),
              ("len", "Christmas Race", "A quiz for the whole family. Everyone plays on their own phone and can answer out loud, too.", "", ""),
              ("nd", "Nested Dreams", "The site of my game studio.", STUDIO, "Open the site"),
              ("cut", "TinyCutOpus", "A desktop video editor that writes the subtitles for you.", "", ""),
-             ("rec", "Receptura", "Drop in a recipe, plan the week’s meals, and the shopping list writes itself.", "", "")],
+             ("num", "Numora", "A numerology website for self-reflection. Pick a question, enter a birth date, and see your number for the year and a month-by-month calendar right away.", "", "")],
         play="Games",
         games=[("rush", "Dodgeball Rush", "A dodgeball game made in Unity, for up to four friends on one screen. Coming to Steam on 2 February 2027.", STEAM, "View on Steam", ["A match in a gym with the Lithuanian flag", "A ball flying across a beach court", "Players throwing balls in a schoolyard", "A player catching the ball", "Four players on one screen", "A throw in the greenhouse"]),
                ("crowd", "Stadium Crowd", "A Unity tool that fills the stands with lively spectators. Getting it ready for the Asset Store.", "", "", ["The stands after a goal", "A full stadium during a match", "Fans of two teams", "Phone lights in the dark", "A picture made of cards"])],
@@ -105,8 +106,10 @@ def reel(t, img):
     slides = ""
     for i, (key, *project) in enumerate(t["web"]):
         name, late = e(project[0]), " loading=lazy" if i else ""
-        phone = "" if key in NO_PHONE else f'<img class="small" src="{img}/{key}-m.webp" {size(key + "-m")} alt=""{late}>'
-        slides += f'<li id="{key}"><div class="shot{"" if phone else " wide"}"><img class="big" src="{img}/{key}.webp" {size(key)} alt="{name}"{late}>{phone}</div>{about(*project)}</li>\n'
+        wide = key in NO_PHONE
+        more = f"{key}-2" if wide else f"{key}-m"
+        more = f'<img class="{"second" if wide else "small"}" src="{img}/{more}.webp" {size(more)} alt="" loading="lazy">'
+        slides += f'<li id="{key}"><div class="shot{" wide" if wide else ""}"><img class="big" src="{img}/{key}.webp" {size(key)} alt="{name}"{late}>{more}</div>{about(*project)}</li>\n'
     return f"""<div class="show" role="group" aria-roledescription="carousel" aria-label="{e(t['work'])}"><div class="head"><h2>{e(t['work'])}</h2><div class="steps"><p class="now" aria-live="polite"></p>{arrows(t)}</div></div>
 <ul class="track reel" tabindex="0">{slides}</ul></div>"""
 
@@ -141,7 +144,7 @@ def index(lang):
 <header class="hero"><nav><a class="me" href="#">{e(NAME)}</a>{''.join(f'<a href="{h}">{e(x)}</a>' for h, x in t['nav'])}{lang_link}</nav>
 <div class="first"><div class="say"><h1>{e(t['h1'])}</h1><p>{e(t['lead'])}</p><div class="act"><a class="btn" href="#kontaktai">{e(t['cta'])}</a><a class="btn line" href="#darbai">{e(t['see'])}</a></div></div>
 <div class="pile"><img class="ball" src="{img}/ball.svg" width="400" height="400" alt="">{pile}</div></div></header>
-<main><section class="band" id="darbai">{reel(t, img)}</section>
+<main><section class="band" id="darbai"><div class="in">{reel(t, img)}</div></section>
 <section class="band games" id="zaidimai"><div class="in"><h2>{e(t['play'])}</h2><article class="rush" id="rush">{show(t, rush, img, thumbs=True)}<div class="card"><h3>{e(rush[1])}</h3><p>{e(rush[2])}</p><a class="btn" href="{rush[3]}">{e(rush[4])}</a></div></article>
 {''.join(f'<article class="item" id="{p[0]}">{about(*p[1:5])}{show(t, p, img)}</article>' for p in t['games'][1:])}</div></section>
 <section class="band" id="moku"><div class="in"><h2>{e(t['can'])}</h2><ul class="can">{''.join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in t['skills'])}</ul></div></section></main>
@@ -152,7 +155,7 @@ def index(lang):
 
 # Pixel sizes of the pictures, so the page does not jump while they load.
 def size(name):
-    return 'width="%d" height="%d"' % ((600, 1299) if name.endswith("-m") else (1600, 900) if name.startswith(("rush", "crowd")) else (1600, 1000))
+    return 'width="%d" height="%d"' % ((600, 1299) if name.endswith("-m") else (1000, 625) if name.endswith("-2") and not name.startswith(("rush", "crowd")) else (1600, 900) if name.startswith(("rush", "crowd")) else (1600, 1000))
 
 
 if __name__ == "__main__":

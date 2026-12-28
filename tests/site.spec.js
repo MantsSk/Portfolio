@@ -27,7 +27,7 @@ test.describe('main page', () => {
 });
 
 test.describe('main page, projects', () => {
-  const WEB = { aid: 'AIDemija', len: 'Kalėdų lenktynės', nd: 'Nested Dreams', cut: 'TinyCutOpus', rec: 'Receptura' }, GAMES = { rush: 'Dodgeball Rush', crowd: 'Stadium Crowd' };
+  const WEB = { aid: 'AIDemija', len: 'Kalėdų lenktynės', nd: 'Nested Dreams', cut: 'TinyCutOpus', num: 'Numora' }, GAMES = { rush: 'Dodgeball Rush', crowd: 'Stadium Crowd' };
   const count = (page, id) => page.locator(`#${id} .now b`).textContent();
   // is this slide really in view from edge to edge, not only according to the counter?
   const inView = (page, id) => page.locator('#' + id).evaluate(l => { const r = l.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; });
@@ -37,13 +37,23 @@ test.describe('main page, projects', () => {
     const left = await page.locator('#darbai h2').evaluate(h => h.getBoundingClientRect().left);
     for (let i = 0; i < ids.length; i++) {
       await expect.poll(() => count(page, 'darbai')).toBe(`${i + 1} / 5`); await expect.poll(() => inView(page, ids[i])).toBe(true);
-      if (i < ids.length - 1) { await expect.poll(async () => Math.abs((await page.locator('#' + ids[i]).boundingBox()).x - left)).toBeLessThan(i === ids.length - 2 && width > 1500 ? 900 : 9); await next.click(); }
+      if (i < ids.length - 1) { await expect.poll(async () => Math.abs((await page.locator('#' + ids[i]).boundingBox()).x - left)).toBeLessThan(3); await next.click(); }
     }
     await expect(next).toHaveAttribute('aria-disabled', 'true'); await next.click({ force: true }); await page.waitForTimeout(200); expect(await count(page, 'darbai')).toBe('5 / 5');
     await prev.click(); await expect.poll(() => count(page, 'darbai')).toBe('4 / 5');
   });
-  test('websites: swiping moves the counter, the next project shows at the edge', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 }); await page.goto('/index.html'); const x = await page.locator('#len').evaluate(l => l.getBoundingClientRect().left); expect(x).toBeGreaterThan(200); expect(x).toBeLessThan(385);
+  for (const width of [390, 820, 1280, 1920]) test(`websites: only one whole slide is shown, nothing is cut at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 }); await page.goto('/index.html'); const heights = new Set();
+    for (let i = 0; i < 5; i++) {
+      await expect.poll(() => count(page, 'darbai')).toBe(`${i + 1} / 5`); await expect.poll(() => page.locator('#darbai .track').evaluate((t, i) => Math.abs(t.children[i].getBoundingClientRect().left - t.getBoundingClientRect().left) < 1, i)).toBe(true); // it has stopped moving
+      const r = await page.locator('#darbai .track').evaluate(async t => { const b = t.getBoundingClientRect(), part = [...t.children].filter(l => { const r = l.getBoundingClientRect(); return r.right > b.left + 1 && r.left < b.right - 1; }), s = part[0].getBoundingClientRect(); part[0].querySelectorAll('img').forEach(i => i.loading = 'eager'); await Promise.all([...part[0].querySelectorAll('img')].filter(i => i.offsetWidth).map(i => i.decode()));
+        return { shown: part.length, cut: [...part[0].querySelectorAll('img,h3,p,a')].filter(x => x.offsetWidth).filter(x => { const r = x.getBoundingClientRect(); return r.left < s.left || r.right > s.right || r.top < s.top || r.bottom > s.bottom; }).length, height: Math.round(s.height) }; });
+      expect(r.shown).toBe(1); expect(r.cut).toBe(0); heights.add(r.height); if (i < 4) await page.click('#darbai .next');
+    }
+    expect(heights.size).toBe(1); await expect(page.locator('#darbai .now')).toBeVisible();
+  });
+  test('websites: swiping moves the counter', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 }); await page.goto('/index.html');
     await page.locator('#darbai .track').evaluate(t => t.scrollTo({ left: 2 * (t.children[1].offsetLeft - t.children[0].offsetLeft), behavior: 'instant' })); await expect.poll(() => count(page, 'darbai')).toBe('3 / 5'); await expect.poll(() => inView(page, 'nd')).toBe(true);
   });
   for (const width of [390, 1280]) for (const [id, name] of Object.entries(GAMES)) test(`${name}: every picture can be reached at ${width}px`, async ({ page }) => {
@@ -52,7 +62,7 @@ test.describe('main page, projects', () => {
     for (let i = 0; i <= n; i++) { await expect.poll(at).toBe(i % n); await expect.poll(() => count(page, id)).toBe(`${i % n + 1} / ${n}`); await page.locator(`#${id} .next`).click(); }
   });
   test('changing the window size keeps the project', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('/index.html'); await page.click('#darbai .next'); await page.click('#darbai .next'); await expect.poll(() => inView(page, 'nd')).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('/index.html'); for (let k = 0; k < 2; k++) await page.click('#darbai .next'); await expect.poll(() => inView(page, 'nd')).toBe(true);
     for (const [width, height] of [[1000, 700], [390, 800], [1280, 1000]]) { await page.setViewportSize({ width, height }); await expect.poll(() => inView(page, 'nd')).toBe(true); expect(await count(page, 'darbai')).toBe('3 / 5'); }
   });
   test('pictures in the first screen lead to their projects', async ({ page }) => {
@@ -64,7 +74,7 @@ test.describe('main page, projects', () => {
     const c = await browser.newContext({ javaScriptEnabled: false, baseURL }), p = await c.newPage(); await p.goto('/index.html'); for (const id of [...Object.keys(WEB), ...Object.keys(GAMES)]) await expect(p.locator(`#${id} img`).first()).toBeVisible(); await expect(p.locator('.arrows:visible, .thumbs:visible')).toHaveCount(0); await c.close();
   });
   for (const url of ['/index.html', '/en/index.html']) test(`${url}: every picture loads and has its real proportions`, async ({ page }) => {
-    await page.goto(url); const bad = await page.evaluate(async () => { const out = []; for (const i of document.images) { i.loading = 'eager'; i.hidden = false; await i.decode().catch(() => out.push('broken ' + i.src)); if (Math.abs(i.naturalWidth / i.naturalHeight - i.getAttribute('width') / i.getAttribute('height')) > .02) out.push('size ' + i.src); if (!i.alt && !i.closest('.thumbs') && !i.matches('.ball, .small')) out.push('no alt ' + i.src); } return out; }); expect(bad).toEqual([]);
+    await page.goto(url); const bad = await page.evaluate(async () => { const out = []; for (const i of document.images) { i.loading = 'eager'; i.hidden = false; await i.decode().catch(() => out.push('broken ' + i.src)); if (Math.abs(i.naturalWidth / i.naturalHeight - i.getAttribute('width') / i.getAttribute('height')) > .02) out.push('size ' + i.src); if (!i.alt && !i.closest('.thumbs') && !i.matches('.ball, .small, .second')) out.push('no alt ' + i.src); } return out; }); expect(bad).toEqual([]);
   });
   test('game slideshow: arrows, thumbnails, keys and swiping agree', async ({ page }) => {
     await page.goto('/index.html'); const at = () => page.locator('#rush .track').evaluate(t => Math.round(t.scrollLeft / t.clientWidth)), cur = () => page.locator('#rush .thumbs button').evaluateAll(b => b.findIndex(x => x.hasAttribute('aria-current')));
