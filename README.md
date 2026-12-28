@@ -6,10 +6,10 @@ Statinė svetainė: lietuviška `index.html` ir angliška `en/index.html`. Nieko
 
 - **Tekstai ir kontaktai:** failas `build.py` (viršuje `EMAIL`, `PHONE`, `SITE_URL`). Pakeitę paleiskite `python3 build.py`.
 - **Spalvos:** `assets/site.css` pirmosios eilutės. Svetainė sąmoningai visada šviesi.
-- **Darbų sąrašas:** `build.py`, sąrašai `web` ir `games` abiejose kalbose. Kiekvieno darbo gale yra jo vaizdų užrašai: kiek užrašų, tiek vaizdų.
+- **Nauja svetainė ar programa:** `build.py`, sąrašas `web` abiejose kalbose. Pridėkite eilutę `("raktas", "Pavadinimas", "Aprašymas", "nuoroda", "Mygtuko tekstas")` ir dvi nuotraukas: `assets/img/raktas.webp` (kompiuteryje, 1600×1000) ir `raktas-m.webp` (telefone, 600×1299). Ji pati atsiras slideshow. Jei telefono vaizdo nėra, įrašykite raktą į `NO_PHONE`.
+- **Žaidimai:** sąrašas `games`. Eilutės gale yra vaizdų užrašai, nuotraukos vadinasi `rush-0.webp`, `rush-1.webp` ir t. t. (1600×900).
 - **Pirmo ekrano koliažas:** `PILE` failo `build.py` viršuje. Kiekviena nuotrauka veda prie savo darbo.
-- **Nuotraukos:** `assets/img/`. Svetainių ir programų vaizdai vadinasi `aid-1.webp` (1600×1000) ir `aid-1m.webp` (tas pats ekranas telefone, 600×1299), žaidimų – `rush-0.webp` (1600×900). Jei darbas neturi telefono vaizdų, įrašykite jį į `NO_PHONE`.
-  „Dodgeball Rush“ kadrai yra iš `DodgeballRush_StoreMedia_2026-12-28`.
+- „Dodgeball Rush“ kadrai yra iš `DodgeballRush_StoreMedia_2026-12-28`.
 
 ## Testai
 

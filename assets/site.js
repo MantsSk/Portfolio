@@ -2,21 +2,27 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const load = el => el.querySelectorAll('img[loading]').forEach(i => i.loading = 'eager');
 
-  // One slideshow per project. Swiping, arrows, small pictures and the arrow keys all move the same scrolling strip.
+  // Swiping, arrows, small pictures and the arrow keys all move the same scrolling strip.
+  // The strip of websites stops at its ends, the game pictures (.loop) start over.
   document.querySelectorAll('.show').forEach(show => {
-    const track = show.querySelector('.track'), thumbs = [...show.querySelectorAll('.thumbs button')], now = show.querySelector('.now'); let at = 0, wait;
-    const slides = () => [...track.children].filter(li => getComputedStyle(li).display !== 'none'); // the "on a phone" picture is left out on phones
+    const track = show.querySelector('.track'), slides = [...track.children], thumbs = [...show.querySelectorAll('.thumbs button')], now = show.querySelector('.now'), [prev, next] = show.querySelectorAll('.arrows button'), loop = show.classList.contains('loop');
+    const place = i => Math.min(slides[i].offsetLeft - slides[0].offsetLeft, track.scrollWidth - track.clientWidth); // the last slide may stop at the right edge
+    const nearest = () => slides.reduce((best, _, i) => Math.abs(place(i) - track.scrollLeft) < Math.abs(place(best) - track.scrollLeft) ? i : best, 0);
+    let at = 0, wait;
     const mark = i => {
-      const all = slides(); at = Math.max(0, Math.min(i, all.length - 1));
-      thumbs.forEach((t, n) => n === at ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
-      const text = `${at + 1} / ${all.length}`; if (now.dataset.at !== text) { now.dataset.at = text; const b = document.createElement('b'); b.textContent = text; now.replaceChildren(all[at].dataset.c, ' ', b); }
+      at = i; thumbs.forEach((t, n) => n === at ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'));
+      if (!loop) { prev.setAttribute('aria-disabled', at === 0); next.setAttribute('aria-disabled', at === slides.length - 1); }
+      const text = `${at + 1} / ${slides.length}`; if (now.dataset.at !== text) { now.dataset.at = text; const b = document.createElement('b'); b.textContent = text; now.replaceChildren(...slides[at].dataset.c ? [slides[at].dataset.c + '\u2002'] : [], b); }
     };
-    const go = i => { const n = slides().length; i = (i + n) % n; load(show); track.scrollTo({ left: i * track.clientWidth, behavior: calm.matches || Math.abs(i - at) > 1 ? 'instant' : 'smooth' }); mark(i); };
+    const go = i => { i = loop ? (i + slides.length) % slides.length : Math.max(0, Math.min(i, slides.length - 1)); load(show); track.scrollTo({ left: place(i), behavior: calm.matches || Math.abs(i - at) > 1 ? 'instant' : 'smooth' }); mark(i); };
     show.onpointerenter = () => load(show);
-    show.querySelector('.prev').onclick = () => go(at - 1); show.querySelector('.next').onclick = () => go(at + 1); thumbs.forEach((t, i) => t.onclick = () => go(i));
+    prev.onclick = () => go(at - 1); next.onclick = () => go(at + 1); thumbs.forEach((t, i) => t.onclick = () => go(i));
     show.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } });
-    track.addEventListener('scroll', () => { clearTimeout(wait); wait = setTimeout(() => mark(Math.round(track.scrollLeft / track.clientWidth)), 120); });
-    new ResizeObserver(() => { mark(at); track.scrollTo({ left: at * track.clientWidth, behavior: 'instant' }); }).observe(track);
+    track.addEventListener('scroll', () => { clearTimeout(wait); wait = setTimeout(() => mark(nearest()), 120); });
+    // A link to a slide (the pictures in the first screen, or an address ending with #nd) opens that slide.
+    slides.forEach((s, i) => s.id && document.querySelectorAll(`a[href="#${s.id}"]`).forEach(a => a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(i); track.focus({ preventScroll: true }); show.scrollIntoView(); }));
+    mark(nearest()); const asked = slides.findIndex(s => s.id && '#' + s.id === location.hash); if (asked > 0) go(asked);
+    new ResizeObserver(() => track.scrollTo({ left: place(at), behavior: 'instant' })).observe(track);
   });
 
   document.getElementById('copy').onclick = async ev => {
