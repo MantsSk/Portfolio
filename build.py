@@ -11,7 +11,7 @@ ROOT = Path(__file__).parent
 NAME = "Mantas Skara"
 EMAIL = "mantas.skara@gmail.com"
 PHONE = ""
-SITE_URL = "https://mantssk.github.io/Porftolio/"  # the public address with a slash at the end; used for link previews
+SITE_URL = "https://mantssk.github.io/Portfolio/"  # the public address with a slash at the end; used for link previews
 
 STEAM = "https://store.steampowered.com/app/4850830"
 STUDIO = "https://mantssk.github.io/nesteddreams-studio/"
