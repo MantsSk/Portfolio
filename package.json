@@ -1,0 +1,7 @@
+{
+  "name": "portfolio-tests",
+  "private": true,
+  "description": "The site itself needs no build tools. This is only for running the browser tests.",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.65.2" }
+}
